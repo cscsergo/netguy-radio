@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NetguY Radio</title>
+  <meta name="description" content="NetguY Radio – magyarországi és erdélyi magyar rádiók élő adása egy helyen.">
+  <meta name="theme-color" content="#050b18">
+  <meta name="color-scheme" content="dark">
+
+  <!-- PWA / iOS -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NetguY Radio">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
+  <link rel="preload" href="data/stations.json" as="fetch" crossorigin>
+  <link rel="preload" href="fonts/audiowide.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <!-- ===== Képernyők ===== -->
+    <main id="views">
+      <!-- Főoldal -->
+      <section class="view is-active" id="view-home" data-view="home" aria-label="Főoldal">
+        <header class="topbar">
+          <div class="brand">
+            <img class="brand-mark" src="icons/icon-192.png" alt="" width="40" height="40">
+            <div>
+              <p class="greet" id="greet">Jó napot</p>
+              <h1>NetguY <span>Radio</span></h1>
+            </div>
+          </div>
+        </header>
+
+        <div class="section" id="home-favs-section">
+          <div class="section-head">
+            <h2>Kedvenceid</h2>
+            <button class="link-btn" data-goto="favorites">Összes</button>
+          </div>
+          <div class="hscroll" id="home-favs"></div>
+          <div class="hint-card" id="home-favs-empty" hidden>
+            <span class="hint-heart" aria-hidden="true">♥</span>
+            <p>Érintsd meg a <b>szív</b> ikont egy rádiónál, és itt gyorsan eléred.</p>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2>Kiemelt rádiók</h2></div>
+          <div class="hscroll featured" id="home-featured"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2>Magyarország</h2>
+            <button class="link-btn" data-goto="browse" data-country="HU">Mind</button>
+          </div>
+          <div class="grid" id="home-hu"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2>Erdély</h2>
+            <button class="link-btn" data-goto="browse" data-country="RO">Mind</button>
+          </div>
+          <div class="grid" id="home-ro"></div>
+        </div>
+      </section>
+
+      <!-- Böngészés -->
+      <section class="view" id="view-browse" data-view="browse" aria-label="Böngészés">
+        <header class="topbar"><h1 class="title">Böngészés</h1></header>
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="search" type="search" placeholder="Rádió keresése…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Rádió keresése">
+          <button id="search-clear" class="search-clear" aria-label="Keresés törlése" hidden>✕</button>
+        </div>
+        <div class="segmented" role="tablist" id="country-filter">
+          <button role="tab" data-country="ALL" class="is-active">Mind</button>
+          <button role="tab" data-country="HU">Magyarország</button>
+          <button role="tab" data-country="RO">Románia</button>
+        </div>
+        <div class="chips" id="region-filter"></div>
+        <p class="result-count" id="result-count"></p>
+        <div class="list" id="browse-list"></div>
+        <div class="empty" id="browse-empty" hidden>
+          <p>Nincs találat.</p>
+          <span>Próbálj más keresőszót vagy szűrőt.</span>
+        </div>
+      </section>
+
+      <!-- Kedvencek -->
+      <section class="view" id="view-favorites" data-view="favorites" aria-label="Kedvencek">
+        <header class="topbar"><h1 class="title">Kedvencek</h1></header>
+        <div class="list" id="fav-list"></div>
+        <div class="empty" id="fav-empty" hidden>
+          <div class="empty-icon" aria-hidden="true">♥</div>
+          <p>Még nincs kedvenc rádiód</p>
+          <span>Bármelyik rádiónál érintsd meg a szív ikont, és itt fog megjelenni. A kedvencek ezen az eszközön tárolódnak.</span>
+          <button class="pill-btn" data-goto="browse">Rádiók böngészése</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== Mini lejátszó ===== -->
+    <div class="mini" id="mini" hidden>
+      <button class="mini-open" id="mini-open" aria-label="Lejátszó megnyitása">
+        <span class="logo sm" id="mini-logo"></span>
+        <span class="mini-text">
+          <span class="mini-name" id="mini-name"></span>
+          <span class="mini-status" id="mini-status"></span>
+        </span>
+      </button>
+      <button class="mini-play" id="mini-play" aria-label="Lejátszás / szünet"></button>
+    </div>
+
+    <!-- ===== Alsó navigáció ===== -->
+    <nav class="tabbar" aria-label="Fő navigáció">
+      <button class="tab is-active" data-goto="home" aria-label="Főoldal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Főoldal</span>
+      </button>
+      <button class="tab" data-goto="browse" aria-label="Böngészés">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <span>Böngészés</span>
+      </button>
+      <button class="tab" data-goto="favorites" aria-label="Kedvencek">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.1 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.7 3.6 4.5 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+        <span>Kedvencek</span>
+      </button>
+    </nav>
+
+    <!-- ===== Teljes képernyős lejátszó ===== -->
+    <section class="player" id="player" aria-hidden="true" aria-label="Lejátszó" role="dialog" aria-modal="true">
+      <div class="player-bg" id="player-bg"></div>
+      <div class="player-inner" id="player-inner">
+        <header class="player-top">
+          <button class="icon-btn" id="player-close" aria-label="Vissza">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="player-top-title">
+            <span>Most szól</span>
+            <b id="player-country"></b>
+          </div>
+          <button class="icon-btn fav-btn" id="player-fav" aria-label="Kedvencekhez adás">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.1 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.7 3.6 4.5 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+          </button>
+        </header>
+
+        <div class="player-art">
+          <div class="ring r1"></div><div class="ring r2"></div>
+          <span class="logo xl" id="player-logo"></span>
+        </div>
+
+        <div class="player-meta">
+          <h2 id="player-name"></h2>
+          <p id="player-sub"></p>
+          <div class="status" id="player-status">
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="player-status-text"></span>
+          </div>
+        </div>
+
+        <div class="player-error" id="player-error" hidden>
+          <p id="player-error-text">Az adás jelenleg nem érhető el.</p>
+          <button class="pill-btn" id="player-retry">Újrapróbálás</button>
+        </div>
+
+        <div class="controls">
+          <button class="icon-btn lg" id="btn-prev" aria-label="Előző rádió">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7z"/></svg>
+          </button>
+          <button class="play-btn" id="btn-play" aria-label="Lejátszás"></button>
+          <button class="icon-btn lg" id="btn-next" aria-label="Következő rádió">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z"/></svg>
+          </button>
+        </div>
+
+        <div class="volume" id="volume">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
+          <input type="range" id="volume-range" min="0" max="100" value="100" aria-label="Hangerő">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </div>
+        <p class="volume-note" id="volume-note" hidden>A hangerőt a telefon oldalsó gombjaival állíthatod.</p>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <audio id="audio" preload="none" playsinline></audio>
+  <noscript><p style="color:#fff;padding:24px">A NetguY Radio használatához engedélyezd a JavaScriptet.</p></noscript>
+</body>
+</html>

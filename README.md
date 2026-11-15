@@ -1,0 +1,62 @@
+# NetguY Radio
+
+Magyarországi és erdélyi magyar rádiók élő adása egy telepíthető webalkalmazásban (PWA).
+Nincs szükség build lépésre, háttérszolgáltatásra vagy regisztrációra.
+
+## Telepítés Netlify-ra
+
+**Legegyszerűbb:** a [app.netlify.com/drop](https://app.netlify.com/drop) oldalra húzd rá a teljes mappát.
+
+**Git-tel:** töltsd fel a mappát egy GitHub-tárolóba, majd Netlify-ban: *Add new site → Import an existing project*.
+Build command: üres, Publish directory: `.` (a `netlify.toml` ezt beállítja).
+
+A Netlify automatikusan HTTPS-t ad – ez kell a telepíthetőséghez és a streamek lejátszásához.
+
+## Telepítés telefonra
+
+- **iPhone (Safari):** Megosztás gomb → *Főképernyőhöz adás*.
+- **Android (Chrome):** menü (⋮) → *Alkalmazás telepítése* / *Hozzáadás a kezdőképernyőhöz*.
+
+## Új rádió hozzáadása / streamcím javítása
+
+Minden állomás a `data/stations.json` fájlban van. Egy bejegyzés:
+
+```json
+{
+  "id": "egyedi-azonosito",
+  "name": "Rádió neve",
+  "country": "HU",
+  "city": "Város",
+  "region": "Régió (a szűrőben jelenik meg)",
+  "genre": "Műfaj",
+  "stream": "https://...",
+  "logo": "logos/egyedi-azonosito.webp",
+  "bg": "#ffffff",
+  "fill": false,
+  "featured": false
+}
+```
+
+- `country`: `HU` (Magyarország) vagy `RO` (Románia).
+- `stream`: **csak `https://` cím működik** (a HTTPS-oldal a `http://` hangot letiltja, különösen iPhone-on).
+  MP3 vagy AAC folyam legyen, ne lejátszóoldal-link.
+- `logo`: négyzetes kép a `logos/` mappában (javasolt 256×256 WebP vagy PNG).
+- `bg`: a kör alakú logó háttérszíne. `fill: true`, ha a logó kitölti a kört (négyzetes ikon), `false`, ha átlátszó/fekvő logó, amely kisebb méretben középre kerül.
+- `featured: true` → megjelenik a főoldal „Kiemelt rádiók” sávjában.
+
+Módosítás után emeld meg a `sw.js` elején a `VERSION` értéket (pl. `netguy-v2`), hogy a telepített alkalmazások biztosan frissüljenek.
+
+## Működés röviden
+
+- Egyetlen `<audio>` elem szól végig: a menüváltás és a lejátszó bezárása nem állítja le az adást.
+- Másik rádió választásakor az előző leáll, egyszerre csak egy szól.
+- A szünet élő adásnál leállítja a letöltést; folytatáskor mindig az élő adáshoz csatlakozik.
+- Ha egy stream 15 mp alatt nem indul el, vagy megszakad és egy újrapróbálás sem segít, hibaüzenet jelenik meg *Újrapróbálás* gombbal.
+- Media Session API: zárolt képernyőn és a vezérlőközpontban is látszik a rádió neve és logója, működik a lejátszás/szünet és az előző/következő rádió.
+- iPhone-on a weboldalak nem állíthatják a hangerőt, ott a fizikai gombok működnek (az alkalmazás ezt jelzi).
+- A kedvencek a böngésző helyi tárhelyén (localStorage) maradnak meg.
+
+## Streamek ellenőrzése
+
+Az összes stream 2026. november 15-én ellenőrizve: HTTPS-en `audio/mpeg` vagy `audio/aac` folyamot ad.
+A rádiók időnként megváltoztatják a címeiket – ha egy állomás nem szól, a `data/stations.json`-ban kell frissíteni.
