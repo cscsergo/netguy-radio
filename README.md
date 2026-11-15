@@ -3,9 +3,13 @@
 Magyarországi és erdélyi magyar rádiók élő adása egy telepíthető webalkalmazásban (PWA).
 Nincs szükség build lépésre, háttérszolgáltatásra vagy regisztrációra.
 
-## Telepítés Netlify-ra
+**Élő oldal:** https://cscsergo.github.io/netguy-radio/
 
-**Legegyszerűbb:** a [app.netlify.com/drop](https://app.netlify.com/drop) oldalra húzd rá a teljes mappát.
+## Közzététel
+
+**GitHub Pages (jelenlegi):** a `main` ágra feltöltött minden változás pár percen belül megjelenik az élő oldalon.
+
+**Netlify (alternatíva):** a [app.netlify.com/drop](https://app.netlify.com/drop) oldalra húzd rá a teljes mappát.
 
 **Git-tel:** töltsd fel a mappát egy GitHub-tárolóba, majd Netlify-ban: *Add new site → Import an existing project*.
 Build command: üres, Publish directory: `.` (a `netlify.toml` ezt beállítja).
