@@ -227,25 +227,26 @@
 
   const sub = (st) => `${esc(st.city)} · ${esc(COUNTRY[st.country] || st.country)}`;
 
-  const cardHTML = (st, ctx = 'all') => `
-    <article class="card" data-sid="${esc(st.id)}">
-      <button class="card-main" data-play="${esc(st.id)}" data-ctx="${ctx}" aria-label="${esc(st.name)} lejátszása">
-        ${logoHTML(st, 'lg')}
-        <b>${esc(st.name)}</b>
-        <small>${esc(st.city)}</small>
-      </button>
-      ${heartHTML(st)}
-    </article>`;
+  // Apple Music jellegű csempe: négyzetes borító, alatta név (és alcím)
+  const tileHTML = (st, kind = 'tile', ctx = 'all') => {
+    const size = kind === 'big' ? 'feat' : kind === 'fav' ? 'lg' : 'tile';
+    const subline = kind === 'big' ? `<small>${esc(st.genre || '')} · ${esc(st.city)}</small>` : kind === 'tile' ? `<small>${esc(st.city)}</small>` : '';
+    return `
+    <button class="tile ${kind === 'tile' ? '' : kind}" data-sid="${esc(st.id)}" data-play="${esc(st.id)}" data-ctx="${ctx}" aria-label="${esc(st.name)} lejátszása">
+      ${logoHTML(st, size)}
+      <b>${esc(st.name)}</b>
+      ${subline}
+    </button>`;
+  };
 
-  const featHTML = (st) => `
-    <article class="feat-card" data-sid="${esc(st.id)}" style="--logo-bg:${esc(st.bg || '#4fb3ff')}">
-      <button class="feat-main" data-play="${esc(st.id)}" data-ctx="all" aria-label="${esc(st.name)} lejátszása">
-        ${logoHTML(st, 'lg')}
-        <b>${esc(st.name)}</b>
-        <small>${esc(st.genre || st.city)} · ${esc(st.city)}</small>
-      </button>
-      ${heartHTML(st)}
-    </article>`;
+  // A lejátszó háttérszínének sötétítése (hex → hex)
+  const shade = (hex, f) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return '#1c1c1e';
+    const n = parseInt(m[1], 16);
+    const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * f).toString(16).padStart(2, '0'));
+    return '#' + c.join('');
+  };
 
   const rowHTML = (st, ctx = 'all') => `
     <div class="row" data-sid="${esc(st.id)}">
@@ -259,22 +260,18 @@
       ${heartHTML(st)}
     </div>`;
 
-  const favChipHTML = (st) => `
-    <button class="fav-chip" data-sid="${esc(st.id)}" data-play="${esc(st.id)}" data-ctx="fav" aria-label="${esc(st.name)} lejátszása">
-      ${logoHTML(st, 'lg')}
-      <span>${esc(st.name)}</span>
-    </button>`;
-
-  function renderHome() {
+  function renderHomeFavs() {
     const favSt = favs.map((id) => byId.get(id)).filter(Boolean);
-    $('#home-favs').innerHTML = favSt.map(favChipHTML).join('');
+    $('#home-favs').innerHTML = favSt.map((s) => tileHTML(s, 'fav', 'fav')).join('');
     $('#home-favs').hidden = favSt.length === 0;
     $('#home-favs-empty').hidden = favSt.length > 0;
-    $('#home-favs-section .link-btn').hidden = favSt.length === 0;
+  }
 
-    $('#home-featured').innerHTML = stations.filter((s) => s.featured).map(featHTML).join('');
-    $('#home-hu').innerHTML = stations.filter((s) => s.country === 'HU').map((s) => cardHTML(s)).join('');
-    $('#home-ro').innerHTML = stations.filter((s) => s.country === 'RO').map((s) => cardHTML(s)).join('');
+  function renderHome() {
+    renderHomeFavs();
+    $('#home-featured').innerHTML = stations.filter((s) => s.featured).map((s) => tileHTML(s, 'big')).join('');
+    $('#home-hu').innerHTML = stations.filter((s) => s.country === 'HU').map((s) => tileHTML(s)).join('');
+    $('#home-ro').innerHTML = stations.filter((s) => s.country === 'RO').map((s) => tileHTML(s)).join('');
   }
 
   function renderRegions() {
@@ -311,7 +308,7 @@
     $$('[data-sid]').forEach((el) => el.classList.toggle('is-playing', el.dataset.sid === id));
   }
 
-  const STATUS_TEXT = { idle: '', loading: 'Kapcsolódás…', playing: 'ÉLŐ ADÁS', paused: 'Szüneteltetve', error: 'Nem elérhető' };
+  const STATUS_TEXT = { idle: '', loading: 'Kapcsolódás…', playing: 'Élő adás', paused: 'Szüneteltetve', error: 'Nem elérhető' };
 
   function setStatus(s, message) {
     state.status = s;
@@ -343,8 +340,10 @@
   function renderPlayer() {
     const st = state.current;
     if (!st) return;
-    $('#player').style.setProperty('--logo-bg', st.bg || '#4fb3ff');
-    $('#player-logo').outerHTML = logoHTML(st, 'xl').replace('<span class="logo', '<span id="player-logo" class="logo').replace(' loading="lazy"', '');
+    const base = st.color || '#8a2530';
+    $('#player').style.setProperty('--pc', shade(base, 0.95));
+    $('#player').style.setProperty('--pc2', shade(base, 0.28));
+    $('#player-logo').outerHTML = logoHTML(st, 'art').replace('<span class="logo', '<span id="player-logo" class="logo').replace(' loading="lazy"', '');
     $('#player-name').textContent = st.name;
     $('#player-sub').textContent = `${st.city}${st.genre ? ' · ' + st.genre : ''}`;
     $('#player-country').textContent = COUNTRY[st.country] || '';
@@ -380,12 +379,11 @@
       b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
     });
     updateFavButton();
+    if (state.current && state.current.id === id) {
+      const pb = $('#player-fav'); pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop');
+    }
     // a listák újrarajzolása (a görgetési pozíció megmarad, mert külön tárolók)
-    const homeFavs = favs.map((x) => byId.get(x)).filter(Boolean);
-    $('#home-favs').innerHTML = homeFavs.map(favChipHTML).join('');
-    $('#home-favs').hidden = homeFavs.length === 0;
-    $('#home-favs-empty').hidden = homeFavs.length > 0;
-    $('#home-favs-section .link-btn').hidden = homeFavs.length === 0;
+    renderHomeFavs();
     renderFavorites();
     markPlaying();
   }
@@ -478,7 +476,11 @@
     const pl = e.target.closest('[data-play]');
     if (pl) { selectStation(pl.dataset.play, pl.dataset.ctx); return; }
     const g = e.target.closest('[data-goto]');
-    if (g) { go(g.dataset.goto, { country: g.dataset.country }); return; }
+    if (g) {
+      go(g.dataset.goto, { country: g.dataset.country });
+      if ('focusSearch' in g.dataset) search.focus();
+      return;
+    }
     const c = e.target.closest('#country-filter [data-country]');
     if (c) { state.country = c.dataset.country; state.region = 'ALL'; renderRegions(); renderBrowse(); return; }
     const r = e.target.closest('[data-region]');
@@ -489,6 +491,7 @@
   $('#mini-play').addEventListener('click', togglePlay);
   $('#btn-prev').addEventListener('click', () => step(-1));
   $('#btn-next').addEventListener('click', () => step(1));
+  $('#mini-next').addEventListener('click', () => step(1));
   $('#player-close').addEventListener('click', closePlayer);
   $('#player-fav').addEventListener('click', () => state.current && toggleFav(state.current.id));
   $('#player-retry').addEventListener('click', () => { retries = 0; play(state.current); });
@@ -508,13 +511,7 @@
   window.addEventListener('online', () => { if (state.status === 'error') toast('Újra van internetkapcsolat'); });
 
   /* ---------- Indítás ---------- */
-  function greet() {
-    const h = new Date().getHours();
-    $('#greet').textContent = h < 5 ? 'Jó éjszakát' : h < 9 ? 'Jó reggelt' : h < 18 ? 'Jó napot' : h < 22 ? 'Jó estét' : 'Jó éjszakát';
-  }
-
   async function init() {
-    greet();
     setStatus('idle');
     try {
       const res = await fetch('data/stations.json', { cache: 'no-cache' });
