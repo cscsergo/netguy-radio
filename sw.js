@@ -1,23 +1,27 @@
 /* NetguY Radio – service worker
-   Az alkalmazás felületét gyorsítótárazza; a rádióstreameket SOHA nem érinti
-   (azok más domainen vannak, és mindig élőben jönnek). */
-const VERSION = 'netguy-v6';
+   Az alkalmazás felületét gyorsítótárazza (offline megnyitáshoz); a rádióstreameket
+   SOHA nem érinti (azok más domainen vannak, és mindig élőben jönnek).
+
+   Stratégia: mindig a hálózatról kérjük le a legfrissebb fájlt (a böngésző
+   HTTP-gyorsítótárát megkerülve, ETag-alapú ellenőrzéssel), és csak akkor
+   adjuk a mentett példányt, ha nincs internet. Így egy új verzió feltöltése
+   után a telefon azonnal az új logókat, ikonokat és kódot kapja. */
+const VERSION = 'netguy-v7';
 const SHELL = [
   './',
-  'index.html',
   'css/app.css',
   'fonts/audiowide.woff2',
   'js/app.js',
   'data/stations.json',
   'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/apple-touch-icon.png',
-  'icons/favicon-32.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -35,24 +39,13 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (req.headers.has('range')) return;
 
-  // Oldal és rádiólista: hálózat először (friss adatok), offline esetén cache.
-  if (req.mode === 'navigate' || url.pathname.endsWith('/stations.json')) {
-    e.respondWith(
-      fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req.mode === 'navigate' ? 'index.html' : req, copy)); return res; })
-        .catch(() => caches.match(req.mode === 'navigate' ? 'index.html' : req))
-    );
-    return;
-  }
-
-  // Minden más (CSS, JS, logók, ikonok): cache először, háttérben frissítve.
+  const key = req.mode === 'navigate' ? './' : req;
   e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+    fetch(req, { cache: 'no-cache' })
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(key, copy)); }
         return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
+      })
+      .catch(() => caches.match(key).then((hit) => hit || Response.error()))
   );
 });

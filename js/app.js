@@ -14,6 +14,10 @@
   const VOL_KEY = 'netguy.volume';
   const LOAD_TIMEOUT_MS = 15000;   // ennyi idő után hibának tekintjük, ha nem indul el az adás
   const STALL_TIMEOUT_MS = 20000;  // akadozás után ennyi idővel újracsatlakozunk
+  // Logók/ikonok verziója: ha új logókat töltesz fel, emeld meg, így a telefonok
+  // biztosan az újat töltik le (nem a régi, gyorsítótárazott képet).
+  const ASSET_V = '7';
+  const logoUrl = (st) => `${st.logo}?v=${ASSET_V}`;
 
   const ICON = {
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z"/></svg>',
@@ -197,8 +201,8 @@
         artist: `${st.city} · ${COUNTRY[st.country] || ''}`,
         album: 'NetguY Radio – élő adás',
         artwork: [
-          { src: abs(st.logo), sizes: '768x768', type: 'image/webp' },
-          { src: abs('icons/icon-512.png'), sizes: '512x512', type: 'image/png' },
+          { src: abs(logoUrl(st)), sizes: '768x768', type: 'image/webp' },
+          { src: abs(`icons/icon-512.png?v=${ASSET_V}`), sizes: '512x512', type: 'image/png' },
         ],
       });
     } catch { /* régi böngésző */ }
@@ -220,7 +224,7 @@
      Megjelenítés
      ========================================================== */
   const logoHTML = (st, size = '') =>
-    `<span class="logo ${size} ${st.fill ? 'fill' : ''}" style="--logo-bg:${esc(st.bg || '#fff')}"><img src="${esc(st.logo)}" alt="" decoding="async" width="256" height="256"></span>`;
+    `<span class="logo ${size} ${st.fill ? 'fill' : ''}" style="--logo-bg:${esc(st.bg || '#fff')}"><img src="${esc(logoUrl(st))}" alt="" decoding="async" width="768" height="768"></span>`;
 
   const heartHTML = (st) =>
     `<button class="heart ${isFav(st.id) ? 'is-fav' : ''}" data-fav="${esc(st.id)}" aria-pressed="${isFav(st.id)}" aria-label="${esc(st.name)} – kedvenc">${ICON.heart}</button>`;
@@ -533,6 +537,22 @@
 
   /* ---------- Service worker (offline felület, telepíthetőség) ---------- */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    const sw = navigator.serviceWorker;
+    const hadController = !!sw.controller;
+    let reloading = false;
+    // Új verzió érkezett: az oldal magától újratölt, hogy az új fájlok látszódjanak –
+    // de szóló rádió közben nem, hogy ne szakadjon meg az adás.
+    sw.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      if (state.status === 'playing' || state.status === 'loading') return;
+      reloading = true;
+      location.reload();
+    });
+    window.addEventListener('load', () => {
+      sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        // A telefonra telepített app ritkán keres frissítést: előtérbe kerüléskor rákérdezünk.
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+    });
   }
 })();
