@@ -220,7 +220,7 @@
      Megjelenítés
      ========================================================== */
   const logoHTML = (st, size = '') =>
-    `<span class="logo ${size} ${st.fill ? 'fill' : ''}" style="--logo-bg:${esc(st.bg || '#fff')}"><img src="${esc(st.logo)}" alt="" loading="lazy" decoding="async" width="256" height="256"></span>`;
+    `<span class="logo ${size} ${st.fill ? 'fill' : ''}" style="--logo-bg:${esc(st.bg || '#fff')}"><img src="${esc(st.logo)}" alt="" decoding="async" width="256" height="256"></span>`;
 
   const heartHTML = (st) =>
     `<button class="heart ${isFav(st.id) ? 'is-fav' : ''}" data-fav="${esc(st.id)}" aria-pressed="${isFav(st.id)}" aria-label="${esc(st.name)} – kedvenc">${ICON.heart}</button>`;
