@@ -197,7 +197,7 @@
         artist: `${st.city} · ${COUNTRY[st.country] || ''}`,
         album: 'NetguY Radio – élő adás',
         artwork: [
-          { src: abs(st.logo), sizes: '256x256', type: 'image/webp' },
+          { src: abs(st.logo), sizes: '768x768', type: 'image/webp' },
           { src: abs('icons/icon-512.png'), sizes: '512x512', type: 'image/png' },
         ],
       });

@@ -37,6 +37,7 @@ Minden állomás a `data/stations.json` fájlban van. Egy bejegyzés:
   "logo": "logos/egyedi-azonosito.webp",
   "bg": "#ffffff",
   "fill": false,
+  "color": "#9b2230",
   "featured": false
 }
 ```
@@ -44,8 +45,9 @@ Minden állomás a `data/stations.json` fájlban van. Egy bejegyzés:
 - `country`: `HU` (Magyarország) vagy `RO` (Románia).
 - `stream`: **csak `https://` cím működik** (a HTTPS-oldal a `http://` hangot letiltja, különösen iPhone-on).
   MP3 vagy AAC folyam legyen, ne lejátszóoldal-link.
-- `logo`: négyzetes kép a `logos/` mappában (javasolt 256×256 WebP vagy PNG).
-- `bg`: a kör alakú logó háttérszíne. `fill: true`, ha a logó kitölti a kört (négyzetes ikon), `false`, ha átlátszó/fekvő logó, amely kisebb méretben középre kerül.
+- `logo`: kép a `logos/` mappában, legalább 768 px széles WebP vagy PNG (kisebb kép a lejátszóban iPhone-on pixeles lesz).
+- `bg`: a lekerekített négyzetes logó háttérszíne. `fill: true`, ha a logó kitölti a négyzetet (négyzetes ikon), `false`, ha átlátszó/fekvő logó, amely kisebb méretben középre kerül.
+- `color`: az adó jellemző színe (pl. `"#9b2230"`); ebből készül a teljes lejátszó színátmenetes háttere.
 - `featured: true` → megjelenik a főoldal „Kiemelt rádiók” sávjában.
 
 Módosítás után emeld meg a `sw.js` elején a `VERSION` értéket (pl. `netguy-v2`), hogy a telepített alkalmazások biztosan frissüljenek.

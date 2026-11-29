@@ -1,7 +1,7 @@
 /* NetguY Radio – service worker
    Az alkalmazás felületét gyorsítótárazza; a rádióstreameket SOHA nem érinti
    (azok más domainen vannak, és mindig élőben jönnek). */
-const VERSION = 'netguy-v5';
+const VERSION = 'netguy-v6';
 const SHELL = [
   './',
   'index.html',
