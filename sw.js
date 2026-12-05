@@ -6,7 +6,7 @@
    HTTP-gyorsítótárát megkerülve, ETag-alapú ellenőrzéssel), és csak akkor
    adjuk a mentett példányt, ha nincs internet. Így egy új verzió feltöltése
    után a telefon azonnal az új logókat, ikonokat és kódot kapja. */
-const VERSION = 'netguy-v7';
+const VERSION = 'netguy-v8';
 const SHELL = [
   './',
   'css/app.css',
