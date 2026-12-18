@@ -6,10 +6,10 @@
    HTTP-gyorsítótárát megkerülve, ETag-alapú ellenőrzéssel), és csak akkor
    adjuk a mentett példányt, ha nincs internet. Így egy új verzió feltöltése
    után a telefon azonnal az új logókat, ikonokat és kódot kapja. */
-const VERSION = 'netguy-v8';
+const VERSION = 'netguy-v9';
 const SHELL = [
   './',
-  'css/app.css?v=8',
+  'css/app.css?v=9',
   'fonts/audiowide.woff2',
   'fonts/figtree-400-700-latin.woff2',
   'fonts/figtree-400-700-latin-ext.woff2',
@@ -17,7 +17,7 @@ const SHELL = [
   'fonts/chakra-600-latin-ext.woff2',
   'fonts/chakra-700-latin.woff2',
   'fonts/chakra-700-latin-ext.woff2',
-  'js/app.js?v=8',
+  'js/app.js?v=9',
   'data/stations.json',
   'manifest.webmanifest',
 ];

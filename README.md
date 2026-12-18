@@ -52,7 +52,7 @@ Minden állomás a `data/stations.json` fájlban van. Egy bejegyzés:
 - `color`: az adó jellemző színe (pl. `"#9b2230"`); a lejátszóban a forgatógomb mögötti halvány fény színe.
 - `featured: true` → első megnyitáskor erre áll a hangolóskála.
 
-Módosítás után emeld meg a `sw.js` elején a `VERSION` értéket (pl. `netguy-v9`), valamint a `js/app.js` `ASSET_V` értékét és a `?v=` számokat az `index.html`-ben, hogy a telepített alkalmazások biztosan frissüljenek.
+Módosítás után emeld meg a `sw.js` elején a `VERSION` értéket (pl. `netguy-v10`), valamint a `js/app.js` `ASSET_V` értékét és a `?v=` számokat az `index.html`-ben, hogy a telepített alkalmazások biztosan frissüljenek.
 
 ## Működés röviden
 

@@ -17,7 +17,7 @@
   const STALL_TIMEOUT_MS = 20000;  // akadozás után ennyi idővel újracsatlakozunk
   // Logók/ikonok verziója: ha új logókat töltesz fel, emeld meg, így a telefonok
   // biztosan az újat töltik le (nem a régi, gyorsítótárazott képet).
-  const ASSET_V = '8';
+  const ASSET_V = '9';
   const logoUrl = (st) => `${st.logo}?v=${ASSET_V}`;
 
   const ICON = {
