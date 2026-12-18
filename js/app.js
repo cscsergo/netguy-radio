@@ -12,11 +12,12 @@
   const COUNTRY = { HU: 'Magyarország', RO: 'Románia' };
   const FAV_KEY = 'netguy.favorites';
   const VOL_KEY = 'netguy.volume';
+  const TUNE_KEY = 'netguy.tuned';
   const LOAD_TIMEOUT_MS = 15000;   // ennyi idő után hibának tekintjük, ha nem indul el az adás
   const STALL_TIMEOUT_MS = 20000;  // akadozás után ennyi idővel újracsatlakozunk
   // Logók/ikonok verziója: ha új logókat töltesz fel, emeld meg, így a telefonok
   // biztosan az újat töltik le (nem a régi, gyorsítótárazott képet).
-  const ASSET_V = '7';
+  const ASSET_V = '8';
   const logoUrl = (st) => `${st.logo}?v=${ASSET_V}`;
 
   const ICON = {
@@ -136,6 +137,7 @@
     retries = 0;
     state.current = st;
     startStream(st);
+    if (dialOrder.length && st.id !== tunedId) tune(st.id);
     updateMediaSession();
   }
   function pause() {
@@ -153,7 +155,7 @@
   function selectStation(id, ctx) {
     const st = byId.get(id);
     if (!st) return;
-    state.queue = ctx === 'fav' && favs.length > 1 ? favs.slice() : stations.map((s) => s.id);
+    state.queue = ctx === 'fav' && favs.length > 1 ? favs.slice() : dialIds();
     const same = state.current && state.current.id === id;
     if (!(same && (state.status === 'playing' || state.status === 'loading'))) play(st);
     renderPlayer();
@@ -162,7 +164,7 @@
 
   function step(dir) {
     if (!state.current) return;
-    const q = state.queue.length ? state.queue : stations.map((s) => s.id);
+    const q = state.queue.length ? state.queue : dialIds();
     let i = q.indexOf(state.current.id);
     i = i < 0 ? 0 : (i + dir + q.length) % q.length;
     play(byId.get(q[i]));
@@ -231,27 +233,6 @@
 
   const sub = (st) => `${esc(st.city)} · ${esc(COUNTRY[st.country] || st.country)}`;
 
-  // Apple Music jellegű csempe: négyzetes borító, alatta név (és alcím)
-  const tileHTML = (st, kind = 'tile', ctx = 'all') => {
-    const size = kind === 'big' ? 'feat' : kind === 'fav' ? 'lg' : 'tile';
-    const subline = kind === 'big' ? `<small>${esc(st.genre || '')} · ${esc(st.city)}</small>` : kind === 'tile' ? `<small>${esc(st.city)}</small>` : '';
-    return `
-    <button class="tile ${kind === 'tile' ? '' : kind}" data-sid="${esc(st.id)}" data-play="${esc(st.id)}" data-ctx="${ctx}" aria-label="${esc(st.name)} lejátszása">
-      ${logoHTML(st, size)}
-      <b>${esc(st.name)}</b>
-      ${subline}
-    </button>`;
-  };
-
-  // A lejátszó háttérszínének sötétítése (hex → hex)
-  const shade = (hex, f) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-    if (!m) return '#1c1c1e';
-    const n = parseInt(m[1], 16);
-    const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * f).toString(16).padStart(2, '0'));
-    return '#' + c.join('');
-  };
-
   const rowHTML = (st, ctx = 'all') => `
     <div class="row" data-sid="${esc(st.id)}">
       <button class="row-main" data-play="${esc(st.id)}" data-ctx="${ctx}" aria-label="${esc(st.name)} lejátszása">
@@ -264,18 +245,93 @@
       ${heartHTML(st)}
     </div>`;
 
+  /* ---------- Hangolóskála (főoldal) ----------
+     Az állomások földrajzi sorrendben (a "lon" mező szerint), nyugattól keletre
+     sorakoznak. Oldalra húzva hangolsz; ahol a tű megáll, az az állomás lesz kiválasztva. */
+  let dialOrder = [];
+  let tunedId = store.get(TUNE_KEY, null);
+  const track = $('#tuner-track');
+  const slotW = () => (track.firstElementChild ? track.firstElementChild.offsetWidth : 84);
+  const dialIds = () => dialOrder.map((s) => s.id);
+
+  function renderTuner() {
+    let prevCity = '';
+    track.innerHTML = dialOrder.map((st) => {
+      const city = st.city.replace(/\s*\(.*\)$/, '');
+      const lab = city !== prevCity ? `<span class="tune-city">${esc(city)}</span>` : '';
+      prevCity = city;
+      return `<button class="tune" data-tune="${esc(st.id)}" data-sid="${esc(st.id)}" aria-label="${esc(st.name)}, ${esc(st.city)}">${logoHTML(st, 'dl')}${lab}</button>`;
+    }).join('');
+  }
+
+  let liveIdx = -1;
+  let settleTimer = 0;
+  function highlight(i) {
+    $$('.tune', track).forEach((b, j) => {
+      b.classList.toggle('is-tuned', j === i);
+      b.setAttribute('aria-current', j === i ? 'true' : 'false');
+    });
+  }
+  function tune(id, scroll = true, smooth = false) {
+    const i = dialOrder.findIndex((s) => s.id === id);
+    if (i < 0) return;
+    tunedId = id;
+    store.set(TUNE_KEY, id);
+    if (scroll) track.scrollTo({ left: i * slotW(), behavior: smooth ? 'smooth' : 'auto' });
+    liveIdx = i;
+    highlight(i);
+    renderNow();
+  }
+  track.addEventListener('scroll', () => {
+    if (!dialOrder.length) return;
+    const i = Math.max(0, Math.min(dialOrder.length - 1, Math.round(track.scrollLeft / slotW())));
+    if (i !== liveIdx) { liveIdx = i; highlight(i); }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { if (dialOrder[i].id !== tunedId) tune(dialOrder[i].id, false); }, 140);
+  }, { passive: true });
+
+  const isOn = (st) => !!st && !!state.current && state.current.id === st.id && (state.status === 'playing' || state.status === 'loading');
+  function updateNowPlay() {
+    const st = byId.get(tunedId);
+    if (!st) return;
+    const on = isOn(st);
+    $('#now-play').innerHTML = on ? ICON.pause : ICON.play;
+    $('#now-play').setAttribute('aria-label', on ? 'Szünet' : `${st.name} lejátszása`);
+  }
+  function renderNow() {
+    const st = byId.get(tunedId);
+    if (!st) return;
+    $('#now-name').textContent = st.name;
+    $('#now-sub').textContent = `${st.city}${st.genre ? ', ' + st.genre.toLowerCase() : ''}`;
+    const nf = $('#now-fav');
+    nf.dataset.fav = st.id;
+    nf.classList.toggle('is-fav', isFav(st.id));
+    nf.setAttribute('aria-pressed', isFav(st.id));
+    nf.setAttribute('aria-label', `${st.name} – kedvenc`);
+    updateNowPlay();
+    // A skálán a négy legközelebbi szomszéd
+    const i = dialOrder.indexOf(st);
+    const near = dialOrder.map((s, j) => [s, j]).filter(([, j]) => j !== i)
+      .sort((a, b) => Math.abs(a[1] - i) - Math.abs(b[1] - i)).slice(0, 4)
+      .sort((a, b) => a[1] - b[1]).map(([s]) => s);
+    $('#home-near').innerHTML = near.map((s) => rowHTML(s, 'dial')).join('');
+    markPlaying();
+  }
+
   function renderHomeFavs() {
     const favSt = favs.map((id) => byId.get(id)).filter(Boolean);
-    $('#home-favs').innerHTML = favSt.map((s) => tileHTML(s, 'fav', 'fav')).join('');
+    $('#home-favs').innerHTML = favSt.map((s) => rowHTML(s, 'fav')).join('');
     $('#home-favs').hidden = favSt.length === 0;
     $('#home-favs-empty').hidden = favSt.length > 0;
   }
 
   function renderHome() {
+    dialOrder = stations.map((s, i) => [s, i])
+      .sort((a, b) => ((a[0].lon ?? 99) - (b[0].lon ?? 99)) || a[1] - b[1]).map(([s]) => s);
+    renderTuner();
     renderHomeFavs();
-    $('#home-featured').innerHTML = stations.filter((s) => s.featured).map((s) => tileHTML(s, 'big')).join('');
-    $('#home-hu').innerHTML = stations.filter((s) => s.country === 'HU').map((s) => tileHTML(s)).join('');
-    $('#home-ro').innerHTML = stations.filter((s) => s.country === 'RO').map((s) => tileHTML(s)).join('');
+    if (!byId.has(tunedId)) tunedId = (stations.find((s) => s.featured) || stations[0]).id;
+    tune(tunedId);
   }
 
   function renderRegions() {
@@ -323,6 +379,7 @@
     pill.className = 'status ' + (s === 'playing' ? 'live' : s);
     $('#player-status-text').textContent = STATUS_TEXT[s];
     $('#player').classList.toggle('is-playing', s === 'playing');
+    $('#player').classList.toggle('is-loading', s === 'loading');
     $('#btn-play').innerHTML = playing ? ICON.pause : ICON.play;
     $('#btn-play').setAttribute('aria-label', playing ? 'Szünet' : 'Lejátszás');
     $('#player-error').hidden = s !== 'error';
@@ -338,20 +395,27 @@
     if ('mediaSession' in navigator) {
       try { navigator.mediaSession.playbackState = playing ? 'playing' : (state.current ? 'paused' : 'none'); } catch { /* */ }
     }
+    updateNowPlay();
     markPlaying();
   }
 
   function renderPlayer() {
     const st = state.current;
     if (!st) return;
-    const base = st.color || '#8a2530';
-    $('#player').style.setProperty('--pc', shade(base, 0.95));
-    $('#player').style.setProperty('--pc2', shade(base, 0.28));
+    $('#player').style.setProperty('--glow', st.color || '#ff4f1a');
     $('#player-logo').outerHTML = logoHTML(st, 'art').replace('<span class="logo', '<span id="player-logo" class="logo').replace(' loading="lazy"', '');
     $('#player-name').textContent = st.name;
     $('#player-sub').textContent = `${st.city}${st.genre ? ' · ' + st.genre : ''}`;
     $('#player-country').textContent = COUNTRY[st.country] || '';
     updateFavButton();
+
+    // Szomszédok a sorban (előző / következő)
+    const q = state.queue.length ? state.queue : dialIds();
+    const qi = Math.max(0, q.indexOf(st.id));
+    const p = byId.get(q[(qi - 1 + q.length) % q.length]);
+    const n = byId.get(q[(qi + 1) % q.length]);
+    $('#nb-prev').textContent = p ? '‹ ' + p.name : '';
+    $('#nb-next').textContent = n ? n.name + ' ›' : '';
 
     // Mini lejátszó
     document.body.classList.add('has-mini');
@@ -389,7 +453,7 @@
     // a listák újrarajzolása (a görgetési pozíció megmarad, mert külön tárolók)
     renderHomeFavs();
     renderFavorites();
-    markPlaying();
+    renderNow();
   }
 
   /* ---------- Navigáció ---------- */
@@ -475,6 +539,12 @@
 
   /* ---------- Események (delegálva) ---------- */
   document.addEventListener('click', (e) => {
+    const tn = e.target.closest('[data-tune]');
+    if (tn) {
+      if (tn.dataset.tune === tunedId) selectStation(tunedId, 'dial');
+      else tune(tn.dataset.tune, true, true);
+      return;
+    }
     const fav = e.target.closest('[data-fav]');
     if (fav) { toggleFav(fav.dataset.fav); return; }
     const pl = e.target.closest('[data-play]');
@@ -496,6 +566,12 @@
   $('#btn-prev').addEventListener('click', () => step(-1));
   $('#btn-next').addEventListener('click', () => step(1));
   $('#mini-next').addEventListener('click', () => step(1));
+  $('#nb-prev').addEventListener('click', () => step(-1));
+  $('#nb-next').addEventListener('click', () => step(1));
+  $('#now-play').addEventListener('click', () => {
+    const st = byId.get(tunedId);
+    if (isOn(st)) pause(); else selectStation(tunedId, 'dial');
+  });
   $('#player-close').addEventListener('click', closePlayer);
   $('#player-fav').addEventListener('click', () => state.current && toggleFav(state.current.id));
   $('#player-retry').addEventListener('click', () => { retries = 0; play(state.current); });
@@ -522,7 +598,7 @@
       if (!res.ok) throw new Error(res.status);
       stations = await res.json();
     } catch {
-      $('#home-featured').innerHTML = '<p class="hint-card">Nem sikerült betölteni a rádiólistát. Ellenőrizd az internetkapcsolatot, majd töltsd újra az oldalt.</p>';
+      $('#home-near').innerHTML = '<p class="hint-card">Nem sikerült betölteni a rádiólistát. Ellenőrizd az internetkapcsolatot, majd töltsd újra az oldalt.</p>';
       return;
     }
     stations.forEach((s) => byId.set(s.id, s));

@@ -33,6 +33,7 @@ Minden állomás a `data/stations.json` fájlban van. Egy bejegyzés:
   "city": "Város",
   "region": "Régió (a szűrőben jelenik meg)",
   "genre": "Műfaj",
+  "lon": 24.56,
   "stream": "https://...",
   "logo": "logos/egyedi-azonosito.webp",
   "bg": "#ffffff",
@@ -47,10 +48,11 @@ Minden állomás a `data/stations.json` fájlban van. Egy bejegyzés:
   MP3 vagy AAC folyam legyen, ne lejátszóoldal-link.
 - `logo`: kép a `logos/` mappában, legalább 768 px széles WebP vagy PNG (kisebb kép a lejátszóban iPhone-on pixeles lesz).
 - `bg`: a lekerekített négyzetes logó háttérszíne. `fill: true`, ha a logó kitölti a négyzetet (négyzetes ikon), `false`, ha átlátszó/fekvő logó, amely kisebb méretben középre kerül.
-- `color`: az adó jellemző színe (pl. `"#9b2230"`); ebből készül a teljes lejátszó színátmenetes háttere.
-- `featured: true` → megjelenik a főoldal „Kiemelt rádiók” sávjában.
+- `lon`: a város földrajzi hosszúsága (pl. Budapest `19.04`, Marosvásárhely `24.56`). Ez dönti el, hol áll az adó a főoldali hangolóskálán: a skála nyugattól keletre halad.
+- `color`: az adó jellemző színe (pl. `"#9b2230"`); a lejátszóban a forgatógomb mögötti halvány fény színe.
+- `featured: true` → első megnyitáskor erre áll a hangolóskála.
 
-Módosítás után emeld meg a `sw.js` elején a `VERSION` értéket (pl. `netguy-v2`), hogy a telepített alkalmazások biztosan frissüljenek.
+Módosítás után emeld meg a `sw.js` elején a `VERSION` értéket (pl. `netguy-v9`), valamint a `js/app.js` `ASSET_V` értékét és a `?v=` számokat az `index.html`-ben, hogy a telepített alkalmazások biztosan frissüljenek.
 
 ## Működés röviden
 
